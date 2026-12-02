@@ -1,5 +1,3 @@
-# Pinned: Bun before 1.4.0 paired Redis replies with the wrong commands after a
-# reconnect, which served one spreadsheet's cached data for another.
 FROM oven/bun:1.4.5 AS base
 WORKDIR /app
 
