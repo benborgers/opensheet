@@ -1,4 +1,5 @@
 import Bun, { redis, sql } from "bun";
+import { cacheGet, cacheSet } from "./cache";
 
 const GOOGLE_API_KEY = process.env.GOOGLE_API_KEY;
 const BLOCKED_SPREADSHEET_IDS = new Set(
@@ -77,7 +78,7 @@ const server = Bun.serve({
 
       const cacheKey = request.url;
 
-      const cachedResponse = await redis.get(cacheKey);
+      const cachedResponse = await cacheGet(redis, cacheKey);
       if (cachedResponse) {
         return new Response(cachedResponse, {
           headers: HEADERS,
@@ -125,7 +126,7 @@ const server = Bun.serve({
             }
 
             const metadataCacheKey = `metadata:${id}`;
-            const cachedMetadata = await redis.get(metadataCacheKey);
+            const cachedMetadata = await cacheGet(redis, metadataCacheKey);
 
             let sheetData;
             if (cachedMetadata) {
@@ -141,8 +142,12 @@ const server = Bun.serve({
                 throw new Error(sheetData.error.message);
               }
 
-              await redis.set(metadataCacheKey, JSON.stringify(sheetData));
-              await redis.expire(metadataCacheKey, 300);
+              await cacheSet(
+                redis,
+                metadataCacheKey,
+                JSON.stringify(sheetData),
+                300
+              );
             }
 
             const sheetIndex = parseInt(sheet) - 1;
@@ -185,8 +190,7 @@ const server = Bun.serve({
 
           const responseData = JSON.stringify(rows);
 
-          await redis.set(cacheKey, responseData);
-          await redis.expire(cacheKey, cacheDuration);
+          await cacheSet(redis, cacheKey, responseData, cacheDuration);
 
           return responseData;
         } finally {
